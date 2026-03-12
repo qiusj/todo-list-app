@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>待办事项列表</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .add-task {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        
+        .add-task input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px 0 0 4px;
+            font-size: 16px;
+        }
+        
+        .add-task button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .add-task button:hover {
+            background-color: #45a049;
+        }
+        
+        .task-list {
+            list-style: none;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .task-item:last-child {
+            border-bottom: none;
+        }
+        
+        .task-item input[type="checkbox"] {
+            margin-right: 10px;
+        }
+        
+        .task-item.completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+        
+        .task-item .task-content {
+            flex: 1;
+            padding: 5px;
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .task-item .task-content[contenteditable="true"]:focus {
+            background-color: #f0f8ff;
+            border: 1px solid #ddd;
+        }
+        
+        .task-item button {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .task-item button:hover {
+            background-color: #da190b;
+        }
+        
+        .task-item.pinned {
+            background-color: #fff3e0;
+            border-left: 4px solid #ff9800;
+        }
+        
+        .task-item button:nth-child(3) {
+            margin-right: 5px;
+            background-color: #2196F3;
+        }
+        
+        .task-item button:nth-child(3):hover {
+            background-color: #0b7dda;
+        }
+        
+        .priority-icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+        
+        .priority-select {
+            margin-right: 10px;
+            padding: 3px 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .task-item button:nth-child(5) {
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>待办事项列表</h1>
+        
+        <div class="add-task">
+            <input type="text" id="taskInput" placeholder="输入新的待办事项...">
+            <button onclick="addTask()">添加</button>
+        </div>
+        
+        <ul class="task-list" id="taskList">
+            <!-- 待办事项将通过 JavaScript 动态添加 -->
+        </ul>
+    </div>
+    
+    <script>
+        // 存储待办事项的数组
+        let tasks = [];
+        
+        // 页面加载时从本地存储中恢复数据
+        window.onload = function() {
+            const savedTasks = localStorage.getItem('tasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+                renderTasks();
+            }
+        };
+        
+        // 添加新待办事项
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const taskText = input.value.trim();
+            
+            if (taskText) {
+                const newTask = {
+                    id: Date.now(),
+                    text: taskText,
+                    completed: false,
+                    pinned: false,
+                    priority: 2 // 默认优先级为2
+                };
+                
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks();
+                input.value = '';
+            }
+        }
+        
+        // 切换待办事项的完成状态
+        function toggleTask(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return { ...task, completed: !task.completed };
+                }
+                return task;
+            });
+            saveTasks();
+            renderTasks();
+        }
+        
+        // 删除待办事项
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveTasks();
+            renderTasks();
+        }
+        
+        // 保存任务到本地存储
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+        
+        // 编辑待办事项
+        function editTask(id, newText) {
+            const trimmedText = newText.trim();
+            if (trimmedText) {
+                tasks = tasks.map(task => {
+                    if (task.id === id) {
+                        return { ...task, text: trimmedText };
+                    }
+                    return task;
+                });
+                saveTasks();
+                renderTasks();
+            }
+        }
+        
+        // 切换待办事项的置顶状态
+        function togglePinned(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return { ...task, pinned: !task.pinned };
+                }
+                return task;
+            });
+            saveTasks();
+            renderTasks();
+        }
+        
+        // 修改待办事项的优先级
+        function changePriority(id, priority) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return { ...task, priority: parseInt(priority) };
+                }
+                return task;
+            });
+            saveTasks();
+            renderTasks();
+        }
+        
+        // 渲染任务列表
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+            
+            // 排序任务：置顶 > 优先级（1最高） > 未完成 > 已完成
+            const sortedTasks = [...tasks].sort((a, b) => {
+                if (a.pinned && !b.pinned) return -1;
+                if (!a.pinned && b.pinned) return 1;
+                if (a.priority !== b.priority) return a.priority - b.priority;
+                if (!a.completed && b.completed) return -1;
+                if (a.completed && !b.completed) return 1;
+                return 0;
+            });
+            
+            sortedTasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `task-item ${task.completed ? 'completed' : ''} ${task.pinned ? 'pinned' : ''}`;
+                
+                // 根据优先级获取图标
+                let priorityIcon = '';
+                switch(task.priority) {
+                    case 1:
+                        priorityIcon = '🔴'; // 高优先级
+                        break;
+                    case 2:
+                        priorityIcon = '🟡'; // 中优先级
+                        break;
+                    case 3:
+                        priorityIcon = '🟢'; // 低优先级
+                        break;
+                }
+                
+                li.innerHTML = `
+                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})">
+                    <span class="priority-icon">${priorityIcon}</span>
+                    <span class="task-content" contenteditable="true" onblur="editTask(${task.id}, this.textContent)">${task.text}</span>
+                    <select class="priority-select" onchange="changePriority(${task.id}, this.value)">
+                        <option value="1" ${task.priority === 1 ? 'selected' : ''}>高</option>
+                        <option value="2" ${task.priority === 2 ? 'selected' : ''}>中</option>
+                        <option value="3" ${task.priority === 3 ? 'selected' : ''}>低</option>
+                    </select>
+                    <button onclick="togglePinned(${task.id})" ${task.pinned ? 'style="background-color: #ff9800;"' : ''}>${task.pinned ? '取消置顶' : '置顶'}</button>
+                    <button onclick="deleteTask(${task.id})">删除</button>
+                `;
+                
+                taskList.appendChild(li);
+            });
+        }
+        
+        // 允许按回车键添加任务
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+    </script>
+</body>
+</html>
