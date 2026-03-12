@@ -142,11 +142,21 @@
 </head>
 <body>
     <div class="container">
-        <h1>待办事项列表</h1>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1 id="appTitle">待办事项列表</h1>
+            <select id="languageSelector" onchange="changeLanguage(this.value)">
+                <option value="zh-CN">中文-简体</option>
+                <option value="zh-TW">中文-繁体</option>
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="ar">العربية</option>
+            </select>
+        </div>
         
         <div class="add-task">
             <input type="text" id="taskInput" placeholder="输入新的待办事项...">
-            <button onclick="addTask()">添加</button>
+            <button onclick="addTask()" id="addButton">添加</button>
         </div>
         
         <ul class="task-list" id="taskList">
@@ -158,14 +168,122 @@
         // 存储待办事项的数组
         let tasks = [];
         
+        // 当前语言
+        let currentLanguage = 'zh-CN';
+        
+        // 语言资源
+        const translations = {
+            'zh-CN': {
+                'appTitle': '待办事项列表',
+                'addButton': '添加',
+                'inputPlaceholder': '输入新的待办事项...',
+                'highPriority': '高',
+                'mediumPriority': '中',
+                'lowPriority': '低',
+                'pin': '置顶',
+                'unpin': '取消置顶',
+                'delete': '删除'
+            },
+            'zh-TW': {
+                'appTitle': '待辦事項列表',
+                'addButton': '添加',
+                'inputPlaceholder': '輸入新的待辦事項...',
+                'highPriority': '高',
+                'mediumPriority': '中',
+                'lowPriority': '低',
+                'pin': '置頂',
+                'unpin': '取消置頂',
+                'delete': '刪除'
+            },
+            'en': {
+                'appTitle': 'Todo List',
+                'addButton': 'Add',
+                'inputPlaceholder': 'Enter a new task...',
+                'highPriority': 'High',
+                'mediumPriority': 'Medium',
+                'lowPriority': 'Low',
+                'pin': 'Pin',
+                'unpin': 'Unpin',
+                'delete': 'Delete'
+            },
+            'ja': {
+                'appTitle': 'タスクリスト',
+                'addButton': '追加',
+                'inputPlaceholder': '新しいタスクを入力...',
+                'highPriority': '高',
+                'mediumPriority': '中',
+                'lowPriority': '低',
+                'pin': 'ピン留め',
+                'unpin': 'ピン留め解除',
+                'delete': '削除'
+            },
+            'ko': {
+                'appTitle': '할 일 목록',
+                'addButton': '추가',
+                'inputPlaceholder': '새 작업을 입력...',
+                'highPriority': '높음',
+                'mediumPriority': '중간',
+                'lowPriority': '낮음',
+                'pin': '고정',
+                'unpin': '고정 해제',
+                'delete': '삭제'
+            },
+            'ar': {
+                'appTitle': 'قائمة المهام',
+                'addButton': 'إضافة',
+                'inputPlaceholder': 'أدخل مهمة جديدة...',
+                'highPriority': 'عالية',
+                'mediumPriority': 'متوسطة',
+                'lowPriority': 'منخفضة',
+                'pin': 'تثبيت',
+                'unpin': 'إلغاء التثبيت',
+                'delete': 'حذف'
+            }
+        };
+        
         // 页面加载时从本地存储中恢复数据
         window.onload = function() {
             const savedTasks = localStorage.getItem('tasks');
             if (savedTasks) {
                 tasks = JSON.parse(savedTasks);
+            }
+            
+            // 加载保存的语言设置
+            const savedLanguage = localStorage.getItem('language');
+            if (savedLanguage && translations[savedLanguage]) {
+                currentLanguage = savedLanguage;
+                document.getElementById('languageSelector').value = savedLanguage;
+            }
+            
+            updateUI();
+            renderTasks();
+        };
+        
+        // 切换语言
+        function changeLanguage(language) {
+            if (translations[language]) {
+                currentLanguage = language;
+                localStorage.setItem('language', language);
+                updateUI();
                 renderTasks();
             }
-        };
+        }
+        
+        // 更新UI文本
+        function updateUI() {
+            const t = translations[currentLanguage];
+            document.getElementById('appTitle').textContent = t.appTitle;
+            document.getElementById('addButton').textContent = t.addButton;
+            document.getElementById('taskInput').placeholder = t.inputPlaceholder;
+            
+            // 设置页面语言方向（阿拉伯语为RTL）
+            document.body.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';
+        }
+        
+        // 获取当前语言的翻译
+        function t(key) {
+            return translations[currentLanguage][key] || key;
+        }
         
         // 添加新待办事项
         function addTask() {
@@ -289,12 +407,12 @@
                     <span class="priority-icon">${priorityIcon}</span>
                     <span class="task-content" contenteditable="true" onblur="editTask(${task.id}, this.textContent)">${task.text}</span>
                     <select class="priority-select" onchange="changePriority(${task.id}, this.value)">
-                        <option value="1" ${task.priority === 1 ? 'selected' : ''}>高</option>
-                        <option value="2" ${task.priority === 2 ? 'selected' : ''}>中</option>
-                        <option value="3" ${task.priority === 3 ? 'selected' : ''}>低</option>
+                        <option value="1" ${task.priority === 1 ? 'selected' : ''}>${t('highPriority')}</option>
+                        <option value="2" ${task.priority === 2 ? 'selected' : ''}>${t('mediumPriority')}</option>
+                        <option value="3" ${task.priority === 3 ? 'selected' : ''}>${t('lowPriority')}</option>
                     </select>
-                    <button onclick="togglePinned(${task.id})" ${task.pinned ? 'style="background-color: #ff9800;"' : ''}>${task.pinned ? '取消置顶' : '置顶'}</button>
-                    <button onclick="deleteTask(${task.id})">删除</button>
+                    <button onclick="togglePinned(${task.id})" ${task.pinned ? 'style="background-color: #ff9800;"' : ''}>${task.pinned ? t('unpin') : t('pin')}</button>
+                    <button onclick="deleteTask(${task.id})">${t('delete')}</button>
                 `;
                 
                 taskList.appendChild(li);
